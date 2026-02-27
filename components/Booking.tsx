@@ -157,7 +157,8 @@ const Booking: React.FC = () => {
   const canSubmit = !!serviceId && !!selectedStart && !!name.trim() && !!phone.trim();
 
   // In production (Vercel), point to your hosted API (e.g. Railway). In dev, '' uses Vite proxy.
-  const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  let apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  if (apiBase && !/^https?:\/\//i.test(apiBase)) apiBase = 'https://' + apiBase;
 
   const submit = async () => {
     setError('');

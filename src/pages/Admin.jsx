@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
 // When VITE_API_URL is not set, use same origin so Vite proxy (dev) or same host (prod) is used
-const apiBase = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+function getApiBase() {
+  let base = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+  if (base && !/^https?:\/\//i.test(base)) base = 'https://' + base;
+  return base;
+}
+const apiBase = getApiBase();
 const STORAGE_KEY = 'adminToken';
 function getStoredToken() {
   try {
