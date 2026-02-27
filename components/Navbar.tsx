@@ -33,9 +33,8 @@ const Navbar: React.FC<NavbarProps> = ({ isScrolled }) => {
           />
         </div>
 
-        {/* Language Switcher - Persistent on all screen sizes */}
-        <div className="flex items-center gap-3 md:gap-4">
-          <div className="flex items-center gap-2 md:gap-3 text-[10px] font-black tracking-[0.2em]">
+        {/* Language Switcher */}
+        <div className="flex items-center gap-2 md:gap-3 text-[10px] font-black tracking-[0.2em]">
             <button 
               onClick={() => setLanguage('de')}
               className={`transition-colors py-2 px-1 ${language === 'de' ? 'text-white underline underline-offset-4' : 'text-zinc-600 hover:text-zinc-400'}`}
@@ -49,7 +48,6 @@ const Navbar: React.FC<NavbarProps> = ({ isScrolled }) => {
             >
               EN
             </button>
-          </div>
         </div>
       </div>
     </nav>

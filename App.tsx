@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Ticker from './components/Ticker';
@@ -10,10 +10,13 @@ import Gallery from './components/Gallery';
 import Reviews from './components/Reviews';
 import Location from './components/Location';
 import Booking from './components/Booking';
+import Admin from './src/pages/Admin';
 import { LanguageProvider } from './context/LanguageContext';
 
 const AppContent: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const location = useLocation();
+  const isAdmin = location.pathname === '/admin';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -25,7 +28,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-black text-white selection:bg-zinc-700 selection:text-white">
-      <Navbar isScrolled={isScrolled} />
+      {!isAdmin && <Navbar isScrolled={isScrolled} />}
       <Routes>
         <Route
           path="/"
@@ -43,6 +46,7 @@ const AppContent: React.FC = () => {
           }
         />
         <Route path="/book" element={<Booking />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

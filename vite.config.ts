@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
         strictPort: false,
         proxy: {
           '/api': {
-            target: 'http://localhost:3334',
+            target: 'http://localhost:3336',
             changeOrigin: true,
           },
         },

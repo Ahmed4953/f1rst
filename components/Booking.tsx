@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import emailjs from '@emailjs/browser';
 import {
@@ -71,8 +71,14 @@ const Booking: React.FC = () => {
 
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<BookingResponse | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const messageRef = useRef<HTMLDivElement>(null);
 
   const bookingCopy = t('bookingForm');
+
+  useEffect(() => {
+    if (success || error) messageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [success, error]);
   const selectedDate = parseIsoDate(date);
 
   const handleMonthChange = (direction: 'prev' | 'next') => {
@@ -156,6 +162,7 @@ const Booking: React.FC = () => {
   const submit = async () => {
     setError('');
     setSuccess(null);
+    setSubmitting(true);
     try {
       const res = await fetch(`${apiBase}/api/bookings`, {
         method: 'POST',
@@ -168,19 +175,25 @@ const Booking: React.FC = () => {
           email: email.trim() || undefined,
         }),
       });
-      let json: BookingResponse & { error?: string };
+      const text = await res.text();
+      let json: Partial<BookingResponse> & { error?: string };
       try {
-        json = await res.json();
+        json = text ? JSON.parse(text) : {};
       } catch {
-        setError(res.status ? t('bookingForm.errorServer') || `Server error ${res.status}.` : (t('bookingForm.errorConnection') || 'Cannot reach the booking server. Try again later.'));
+        console.error('[Booking] Non-JSON response:', res.status, text?.slice(0, 300));
+        setError(res.ok ? (t('bookingForm.errorConnection') || 'Invalid response from server.') : `Error ${res.status}: ${text?.slice(0, 150) || 'No response. Is the API running on port 3336?'}`);
+        setSubmitting(false);
         return;
       }
       if (!res.ok) {
         const serverMsg = json?.error;
-        setError(serverMsg || String(t('bookingForm.errorGeneric') || 'Error'));
+        const fallback = `Error ${res.status}. ${serverMsg || text?.slice(0, 150) || 'Check browser console (F12) and API terminal.'}`;
+        console.error('[Booking] API error:', res.status, json, text?.slice(0, 300));
+        setError(serverMsg ? `Error ${res.status}: ${serverMsg}` : fallback);
+        setSubmitting(false);
         return;
       }
-      setSuccess(json);
+      setSuccess(json as BookingResponse);
 
       // Send booking notification email to owner via EmailJS (template params: to_email, customer_name, customer_phone, customer_email, appointment_date, appointment_time, service_name, booking_id)
       const emailJsServiceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
@@ -214,11 +227,15 @@ const Booking: React.FC = () => {
           .catch((err) => console.warn('[EmailJS]', err));
       }
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[Booking] Request failed:', err);
       setError(
-        err instanceof Error
-          ? (t('bookingForm.errorConnection') || `Connection failed: ${err.message}. Try again later.`)
-          : String(t('bookingForm.errorGeneric') || 'Error')
+        msg.includes('fetch') || msg.includes('Network')
+          ? `Connection failed: ${msg}. Is the API running? Start it with: npm run dev:api`
+          : (t('bookingForm.errorConnection') || `Error: ${msg}`)
       );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -404,6 +421,7 @@ const Booking: React.FC = () => {
               )}
             </div>
 
+            <div ref={messageRef}>
             {error ? (
               <div className="mt-6 border border-red-900/60 bg-red-950/40 text-red-200 px-4 py-3 text-sm">
                 {error}
@@ -424,6 +442,7 @@ const Booking: React.FC = () => {
                 </div>
               </div>
             ) : null}
+            </div>
           </div>
 
           <div className="booking-card booking-fade-in-up booking-fade-in-up-3 bg-black/80 backdrop-blur-sm border border-zinc-800 p-8 rounded-2xl shadow-xl">
@@ -469,13 +488,14 @@ const Booking: React.FC = () => {
               </label>
 
               <button
-                disabled={!canSubmit}
+                type="button"
+                disabled={!canSubmit || submitting}
                 onClick={submit}
-                className={`booking-submit-btn w-full mt-2 px-6 py-4 font-black uppercase tracking-widest text-xs rounded-lg transition-colors ${
-                  canSubmit ? 'bg-white text-black hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                className={`booking-submit-btn w-full mt-2 px-6 py-4 font-black uppercase tracking-widest text-xs rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                  canSubmit && !submitting ? 'bg-white text-black hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
                 }`}
               >
-                {bookingCopy?.bookBtn}
+                {submitting ? <><Loader2 size={16} className="animate-spin" /> Sending…</> : bookingCopy?.bookBtn}
               </button>
             </div>
           </div>
